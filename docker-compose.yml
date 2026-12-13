@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tienda_facturas_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tienda_facturas
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tienda_facturas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: tienda_facturas_api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/tienda_facturas
+      HOST: 0.0.0.0
+      PORT: 8080
+      WEBHOOK_SECRET: whsec_desarrollo_local_cambia_esto_en_produccion
+      TAX_RATE_BPS: 1600
+      CURRENCY: USD
+      RUST_LOG: tienda_facturas=debug,tower_http=info
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
